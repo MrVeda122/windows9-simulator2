@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Windows 9 Simulator</title>
+<style>
+:root {
+  --taskbar-color: rgba(20,20,20,0.8);
+  --bg-image: url('images/mesto_ve_tme.jpg');
+  --window-bg: #f0f0f0;
+  --text-color: #333;
+}
+body {
+  margin:0;
+  background:var(--bg-image) center/cover no-repeat;
+  height:100vh;
+  overflow:hidden;
+  font-family:Segoe UI, sans-serif;
+  user-select:none;
+  transition:background 0.5s;
+}
+
+/* Panel úloh */
+.taskbar {
+  position:absolute;bottom:0;width:100%;height:40px;
+  background:var(--taskbar-color);display:flex;align-items:center;
+  padding:0 10px;z-index:100;gap:10px;
+}
+.start-btn {
+  width:100px;height:30px;background:linear-gradient(#00aaff,#0077cc);
+  color:white;border:none;border-radius:5px;font-weight:bold;cursor:pointer;
+}
+.taskbar-icon {
+  width:30px;height:30px;border-radius:5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,0.1);transition:background 0.2s;
+}
+.taskbar-icon:hover { background:rgba(255,255,255,0.25); }
+.taskbar-icon img { width:20px;height:20px; }
+
+/* Nabídka Start */
+.start-menu {
+  position:absolute;bottom:40px;left:10px;width:300px;height:400px;
+  background:rgba(30,30,30,0.95);color:white;display:none;
+  border-radius:5px;padding:10px;z-index:150;
+}
+.start-item {padding:8px;border-radius:4px;cursor:pointer;}
+.start-item:hover {background:rgba(255,255,255,0.1);}
+
+/* Ikony na ploše */
+.desktop-icon {
+  position:absolute;width:80px;color:white;text-align:center;
+  border-radius:5px;padding:4px;cursor:default;
+}
+.desktop-icon img {width:64px;height:64px;display:block;margin:0 auto;}
+.desktop-icon.selected {background:rgba(0,120,215,0.4);}
+
+/* Okna */
+.window {
+  position:absolute;top:120px;left:100px;width:500px;height:350px;
+  background:var(--window-bg);border-radius:5px;display:none;
+  box-shadow:0 0 15px rgba(0,0,0,0.5);color:var(--text-color);z-index:200;
+}
+.window-header {
+  background:#0078d7;color:white;padding:5px 10px;cursor:move;
+  display:flex;justify-content:space-between;align-items:center;
+  border-radius:5px 5px 0 0;user-select:none;
+}
+.close-btn {
+  background:red;border:none;color:white;border-radius:3px;cursor:pointer;
+}
+.window-content {padding:10px;overflow:auto;}
+
+/* Průzkumník souborů */
+.folder {
+  width:100px;display:inline-block;text-align:center;margin:10px;
+  cursor:pointer;
+}
+.folder img {
+  width:64px;height:64px;display:block;margin:0 auto;
+}
+.folder:hover { background:rgba(0,120,215,0.1);border-radius:8px; }
+
+/* Výběrový obdélník */
+.selection-box {
+  position:absolute;border:1px solid rgba(0,120,215,0.8);
+  background:rgba(0,120,215,0.3);display:none;z-index:50;
+}
+</style>
+</head>
+<body>
+
+<!-- Ikony na ploše -->
+<div class="desktop-icon" id="iconComputer" style="top:50px;left:50px;">
+  <img src="https://cdn-icons-png.flaticon.com/512/732/732221.png">
+  Tento počítač
+</div>
+<div class="desktop-icon" id="iconSettings" style="top:150px;left:50px;">
+  <img src="https://cdn-icons-png.flaticon.com/512/3524/3524636.png">
+  Nastavení
+</div>
+<div class="desktop-icon" id="iconExplorer" style="top:250px;left:50px;">
+  <img src="https://cdn-icons-png.flaticon.com/512/3767/3767084.png">
+  Průzkumník
+</div>
+<div class="desktop-icon" id="iconWinVer" style="top:350px;left:50px;">
+  <img src="https://cdn-icons-png.flaticon.com/512/732/732190.png">
+  WinVer
+</div>
+
+<div class="selection-box" id="selectionBox"></div>
+
+<!-- Okno Tento počítač -->
+<div class="window" id="myComputerWindow">
+  <div class="window-header">
+    Tento počítač
+    <button class="close-btn" id="closeMyComputer">X</button>
+  </div>
+  <div class="window-content"><p>Obsah složky Tento počítač.</p></div>
+</div>
+
+<!-- Okno Nastavení -->
+<div class="window" id="settingsWindow">
+  <div class="window-header">
+    Nastavení
+    <button class="close-btn" id="closeSettings">X</button>
+  </div>
+  <div class="window-content">
+    <div>
+      <label><input type="checkbox" id="darkModeToggle"> Tmavý režim</label>
+    </div>
+    <div style="margin-top:10px;">
+      <label for="taskbarColor">Barva panelu úloh:</label><br>
+      <input type="color" id="taskbarColor" value="#141414">
+    </div>
+    <div style="margin-top:10px;">
+      <label for="wallpaperSelect">Tapeta:</label><br>
+      <select id="wallpaperSelect">
+        <option value="images/mesto_ve_tme.jpg">Město ve tmě</option>
+        <option value="images/more.jpg">Moře</option>
+        <option value="images/windows11.jpg">Windows 11</option>
+        <option value="images/windows10.jpg">Windows 10</option>
+        <option value="images/windows_vista.jpg">Windows Vista</option>
+        <option value="images/windows9.jpg">Windows 9</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Okno Průzkumník -->
+<div class="window" id="explorerWindow">
+  <div class="window-header">
+    Průzkumník souborů
+    <button class="close-btn" id="closeExplorer">X</button>
+  </div>
+  <div class="window-content" id="explorerContent">
+    <div class="folder"><img src="https://cdn-icons-png.flaticon.com/512/716/716784.png"><span>Windows</span></div>
+    <div class="folder"><img src="https://cdn-icons-png.flaticon.com/512/716/716784.png"><span>Program Files</span></div>
+    <div class="folder"><img src="https://cdn-icons-png.flaticon.com/512/716/716784.png"><span>Users</span></div>
+    <div class="folder"><img src="https://cdn-icons-png.flaticon.com/512/716/716784.png"><span>Documents</span></div>
+    <div class="folder"><img src="https://cdn-icons-png.flaticon.com/512/716/716784.png"><span>System32</span></div>
+    <div class="folder"><img src="https://cdn-icons-png.flaticon.com/512/716/716784.png"><span>Temp</span></div>
+  </div>
+</div>
+
+<!-- Okno WinVer -->
+<div class="window" id="winVerWindow">
+  <div class="window-header">
+    WinVer
+    <button class="close-btn" id="closeWinVer">X</button>
+  </div>
+  <div class="window-content">
+    <p>Windows 9 WebVersion<br>By: Mr_veda</p>
+  </div>
+</div>
+
+<!-- Panel úloh -->
+<div class="taskbar">
+  <button class="start-btn" id="startButton">Start</button>
+  <div class="taskbar-icon" id="taskExplorer"><img src="https://cdn-icons-png.flaticon.com/512/3767/3767084.png"></div>
+  <div class="taskbar-icon" id="taskWinVer"><img src="https://cdn-icons-png.flaticon.com/512/732/732190.png"></div>
+</div>
+
+<!-- Nabídka Start -->
+<div class="start-menu" id="startMenu">
+  <h3>Windows 9</h3>
+  <div class="start-item" id="openComputer">Tento počítač</div>
+  <div class="start-item" id="openSettings">Nastavení</div>
+  <div class="start-item" id="openExplorer">Průzkumník</div>
+  <div class="start-item" id="openWinVer">WinVer</div>
+</div>
+
+<script>
+const startButton=document.getElementById('startButton');
+const startMenu=document.getElementById('startMenu');
+const icons=document.querySelectorAll('.desktop-icon');
+const selectionBox=document.getElementById('selectionBox');
+
+const myComputerWindow=document.getElementById('myComputerWindow');
+const settingsWindow=document.getElementById('settingsWindow');
+const explorerWindow=document.getElementById('explorerWindow');
+const winVerWindow=document.getElementById('winVerWindow');
+
+const closeMyComputer=document.getElementById('closeMyComputer');
+const closeSettings=document.getElementById('closeSettings');
+const closeExplorer=document.getElementById('closeExplorer');
+const closeWinVer=document.getElementById('closeWinVer');
+
+const openComputer=document.getElementById('openComputer');
+const openSettings=document.getElementById('openSettings');
+const openExplorer=document.getElementById('openExplorer');
+const openWinVer=document.getElementById('openWinVer');
+
+const taskExplorer=document.getElementById('taskExplorer');
+const taskWinVer=document.getElementById('taskWinVer');
+
+const darkModeToggle=document.getElementById('darkModeToggle');
+const taskbarColor=document.getElementById('taskbarColor');
+const wallpaperSelect=document.getElementById('wallpaperSelect');
+
+/* Start menu */
+startButton.addEventListener('click',e=>{
+  e.stopPropagation();
+  startMenu.style.display=startMenu.style.display==='block'?'none':'block';
+});
+document.addEventListener('click',e=>{
+  if(!startMenu.contains(e.target)&&e.target!==startButton)
+    startMenu.style.display='none';
+});
+
+/* Otevření oken */
+function showWindow(win){win.style.display='block';win.style.zIndex=300;}
+document.getElementById('iconComputer').ondblclick=()=>showWindow(myComputerWindow);
+document.getElementById('iconSettings').ondblclick=()=>showWindow(settingsWindow);
+document.getElementById('iconExplorer').ondblclick=()=>showWindow(explorerWindow);
+document.getElementById('iconWinVer').ondblclick=()=>showWindow(winVerWindow);
+
+openComputer.onclick=()=>{showWindow(myComputerWindow);startMenu.style.display='none';};
+openSettings.onclick=()=>{showWindow(settingsWindow);startMenu.style.display='none';};
+openExplorer.onclick=()=>{showWindow(explorerWindow);startMenu.style.display='none';};
+openWinVer.onclick=()=>{showWindow(winVerWindow);startMenu.style.display='none';};
+
+taskExplorer.onclick=()=>showWindow(explorerWindow);
+taskWinVer.onclick=()=>showWindow(winVerWindow);
+
+/* Zavírání oken */
+closeMyComputer.onclick=()=>myComputerWindow.style.display='none';
+closeSettings.onclick=()=>settingsWindow.style.display='none';
+closeExplorer.onclick=()=>explorerWindow.style.display='none';
+closeWinVer.onclick=()=>winVerWindow.style.display='none';
+
+/* Přetahování oken */
+function enableDrag(win){
+  const header=win.querySelector('.window-header');
+  let drag=false,ox,oy;
+  header.addEventListener('mousedown',e=>{
+    drag=true;ox=e.clientX-win.offsetLeft;oy=e.clientY-win.offsetTop;win.style.zIndex=400;
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!drag)return;
+    win.style.left=`${e.clientX-ox}px`;win.style.top=`${e.clientY-oy}px`;
+  });
+  document.addEventListener('mouseup',()=>drag=false);
+}
+[myComputerWindow,settingsWindow,explorerWindow,winVerWindow].forEach(enableDrag);
+
+/* Nastavení funkce */
+darkModeToggle.addEventListener('change',()=>{
+  if(darkModeToggle.checked){
+    document.documentElement.style.setProperty('--window-bg','#222');
+    document.documentElement.style.setProperty('--text-color','#eee');
+  }else{
+    document.documentElement.style.setProperty('--window-bg','#f0f0f0');
+    document.documentElement.style.setProperty('--text-color','#333');
+  }
+});
+taskbarColor.addEventListener('input',()=>{
+  document.documentElement.style.setProperty('--taskbar-color',taskbarColor.value);
+});
+wallpaperSelect.addEventListener('change',()=>{
+  document.documentElement.style.setProperty('--bg-image',`url('${wallpaperSelect.value}')`);
+});
+
+/* Výběr ikon */
+let sx,sy,selecting=false;
+document.addEventListener('mousedown',e=>{
+  if(e.target.closest('.desktop-icon')||e.target.closest('.window')||e.target.closest('.start-menu'))return;
+  selecting=true;sx=e.clientX;sy=e.clientY;
+  selectionBox.style.left=`${sx}px`;selectionBox.style.top=`${sy}px`;
+  selectionBox.style.width='0px';selectionBox.style.height='0px';
+  selectionBox.style.display='block';
+  icons.forEach(i=>i.classList.remove('selected'));
+});
+document.addEventListener('mousemove',e=>{
+  if(!selecting)return;
+  const x=Math.min(e.clientX,sx),y=Math.min(e.clientY,sy);
+  const w=Math.abs(e.clientX-sx),h=Math.abs(e.clientY-sy);
+  selectionBox.style.left=`${x}px`;selectionBox.style.top=`${y}px`;
+  selectionBox.style.width=`${w}px`;selectionBox.style.height=`${h}px`;
+  const box=selectionBox.getBoundingClientRect();
+  icons.forEach(icon=>{
+    const r=icon.getBoundingClientRect();
+    const overlap=!(r.right<box.left||r.left>box.right||r.bottom<box.top||r.top>box.bottom);
+    icon.classList.toggle('selected',overlap);
+  });
+});
+document.addEventListener('mouseup',()=>{if(selecting){selectionBox.style.display='none';selecting=false;}});
+</script>
+</body>
+</html>
